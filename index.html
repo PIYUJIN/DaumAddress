@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <title>주소 찾기</title>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,height=device-height,initial-scale=1.0"
+    />
+  </head>
+  <body onload="execDaumPostcode()">
+    <div
+      id="layer"
+      style="display:block; position:absolute; overflow:hidden; z-index:1; -webkit-overflow-scrolling:touch; "
+    ></div>
+    
+    <!-- ✅ 카카오 주소 검색 API 스크립트 -->
+    <script src="https://spi.maps.daum.net/imap/map_js_init/postcode.v2.js"></script>
+    
+    <script>
+      // ✅ Android로 데이터 전달하는 함수
+      function postMessageToAndroid(postData) {
+        if (window.callbackHandler && window.callbackHandler.postMessage) {
+          window.callbackHandler.postMessage(JSON.stringify(postData));
+        } else {
+          console.log("❌ Android 메시지 핸들러가 존재하지 않습니다.");
+        }
+      }
+      // ✅ iOS로 데이터 전달하는 함수
+      function postMessageToiOS(postData) {
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.callbackHandler) {
+          window.webkit.messageHandlers.callbackHandler.postMessage(postData);
+        } else {
+          console.log("❌ iOS 메시지 핸들러가 존재하지 않습니다.");
+        }
+      }
+
+      var element_layer = document.getElementById("layer");
+
+      function execDaumPostcode() {
+        new daum.Postcode({
+          oncomplete: function (data) {
+            var jibunAddress = data.jibunAddress || data.autoJibunAddress || "";
+
+            var postData = {
+              roadAddress: data.roadAddress, // ✅ 도로명 주소
+              jibunAddress: jibunAddress, // ✅ 지번 주소
+              zonecode: data.zonecode // ✅ 우편번호
+            };
+
+            console.log("📩 iOS로 전달할 주소 데이터:", postData);
+
+            // ✅ 주소 선택 완료 후 iOS&안드로이드로 데이터 전달
+            postMessageToiOS(postData);
+            postMessageToAndroid(postData);
+          },
+          width: "100%",
+          height: "100%",
+        }).embed(element_layer);
+
+        element_layer.style.display = "block";
+        initLayerPosition();
+      }
+
+      function initLayerPosition() {
+        var width = window.innerWidth || document.documentElement.clientWidth;
+        var height = window.innerHeight || document.documentElement.clientHeight;
+        element_layer.style.width = width + "px";
+        element_layer.style.height = height + "px";
+        element_layer.style.left = ((window.innerWidth || document.documentElement.clientWidth) - width) / 2 + "px";
+        element_layer.style.top = ((window.innerHeight || document.documentElement.clientHeight) - height) / 2 + "px";
+      }
+    </script>
+  </body>
+</html>
